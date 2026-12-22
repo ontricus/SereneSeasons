@@ -92,7 +92,7 @@ public class RandomUpdateHandler
 				}
 			}
 
-			while (groundState.getFluidState().getType() == Fluids.FLOWING_WATER) {
+			while (groundState.getFluidState().getType() == Fluids.WATER && !groundState.getFluidState().isFull()) {
 				topGroundPos = topGroundPos.below();
 				groundState = world.getBlockState(topGroundPos);
 			}
