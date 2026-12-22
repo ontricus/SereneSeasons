@@ -72,6 +72,7 @@ public class SeasonsConfig extends glitchcore.config.Config
     public boolean generateSnow;
     public boolean generateIce;
     public boolean changeWeatherFrequency;
+    public int meltDistance;
 
     // Time settings
     public int dayDuration;
@@ -102,6 +103,7 @@ public class SeasonsConfig extends glitchcore.config.Config
     @Override
     public void load()
     {
+        meltDistance = add("weather_settings.melt_distance", 16, "Distance that snow/ice will melt, in chunks");
         generateSnow = add("weather_settings.generate_snow", true, "Generate snow during the Winter season");
         generateIce = add("weather_settings.generate_ice", true, "Generate ice during the Winter season");
         changeWeatherFrequency = add("weather_settings.change_weather_frequency", true, "Change the frequency of rain/snow/storms based on the season");

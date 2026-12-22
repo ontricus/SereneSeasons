@@ -8,10 +8,7 @@ import com.google.common.collect.Lists;
 import glitchcore.event.TickEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.server.level.ChunkHolder;
-import net.minecraft.server.level.ChunkMap;
-import net.minecraft.server.level.DistanceManager;
-import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.*;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
@@ -72,8 +69,13 @@ public class RandomUpdateHandler
 		{
 			BlockPos topAirPos = world.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, world.getBlockRandomPos(i, 0, j, 15));
 			BlockPos topGroundPos = topAirPos.below();
+			BlockPos topAirPosNoLeaves = world.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, world.getBlockRandomPos(i, 0, j, 15));
+			BlockPos topGroundPosNoLeaves = topAirPosNoLeaves.below();
+
 			BlockState aboveGroundState = world.getBlockState(topAirPos);
 			BlockState groundState = world.getBlockState(topGroundPos);
+			BlockState aboveGroundStateNoLeaves = world.getBlockState(topAirPosNoLeaves);
+			BlockState groundStateNoLeaves = world.getBlockState(topGroundPosNoLeaves);
 			Holder<Biome> biome = world.getBiome(topAirPos);
 			Holder<Biome> groundBiome = world.getBiome(topGroundPos);
 
@@ -82,6 +84,11 @@ public class RandomUpdateHandler
 				if (aboveGroundState.getBlock() == Blocks.SNOW)
 				{
 					world.setBlockAndUpdate(topAirPos, Blocks.AIR.defaultBlockState());
+				}
+
+				if (aboveGroundStateNoLeaves.getBlock() == Blocks.SNOW)
+				{
+					world.setBlockAndUpdate(topAirPosNoLeaves, Blocks.AIR.defaultBlockState());
 				}
 			}
 
@@ -95,6 +102,11 @@ public class RandomUpdateHandler
 				if (groundState.getBlock() == Blocks.ICE)
 				{
 					((IceBlock) Blocks.ICE).melt(groundState, world, topGroundPos);
+				}
+
+				if (groundStateNoLeaves.getBlock() == Blocks.ICE)
+				{
+					((IceBlock) Blocks.ICE).melt(groundStateNoLeaves, world, topGroundPosNoLeaves);
 				}
 			}
 		}
@@ -122,16 +134,19 @@ public class RandomUpdateHandler
 			if ((ModConfig.seasons.generateSnow || ModConfig.seasons.generateIce) && ModConfig.seasons.isDimensionWhitelisted(level.dimension()))
 			{
 				ChunkMap chunkMap = level.getChunkSource().chunkMap;
+				List<ServerPlayer> players = level.players();
+
 				chunkMap.forEachBlockTickingChunk(chunk -> {
 					ChunkPos chunkpos = chunk.getPos();
-					if ((chunkMap.anyPlayerCloseEnoughForSpawning(chunkpos)))
+
+					for (ServerPlayer player : players)
 					{
-						if (level.shouldTickBlocksAt(chunkpos.pack()))
+						if (Math.abs(chunkpos.x() - player.chunkPosition().x()) < ModConfig.seasons.meltDistance && Math.abs(chunkpos.z() - player.chunkPosition().z()) < ModConfig.seasons.meltDistance)
 						{
-							for(int i = 0; i < rolls; i++)
-							{
+							for (int i = 0; i < rolls; i++) {
 								meltInChunk(chunkMap, chunk, meltRand);
 							}
+							break;
 						}
 					}
 				});
